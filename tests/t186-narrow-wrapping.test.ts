@@ -19,9 +19,11 @@ test.before(() => {
     assert.ok(url.startsWith('https://t186.invalid/'));
     const body = JSON.parse(options.body as string); requests.push(body);
     const name = body.tools?.[0].function.name;
+    const needsComposition = Boolean(body.tools?.[0]?.function?.parameters?.properties?.compositionId);
+    const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
     const data = name === 'submit_page_plan' ? { summary: '展示已有项目。', style: chosen, styleReason: '按资料排版。',
       skeletonId: 'custom', skeletonReason: '内容较少，按项目展示；不用需要现场照片的结构。',
-      ...(chosen === 'neighborly' ? { compositionId: 'neighborly-menu-board', compositionReason: '按已有项目紧凑展示。' } : {}),
+      ...(needsComposition ? { compositionId: compositionMap[chosen] ?? 'style-native', compositionReason: '按已有项目紧凑展示。' } : {}),
       pages: [{ id: 'home', title: '首页', outline: ['已有项目与各自说明'] }] }
       : name === 'submit_local_edit' ? { html: JSON.parse(body.messages[1].content.split('\n')[0]).html, css: '', cannotEdit: '' } : code;
     const message = name ? { content: null, tool_calls: [{ type: 'function', id: name, function: { name, arguments: JSON.stringify(data) } }] }

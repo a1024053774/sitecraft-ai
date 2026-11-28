@@ -25,7 +25,7 @@ test('T-240 shared layer removes negative layout bans and simulated-pack leaks w
   assert.match(modelSource, /栏目线索[^\n]*不是首页的固定区块顺序/);
 });
 
-test('T-240 tracer bullet defines 3 style compositions on darkroom and neighborly only, leaving other ready styles without composition sections', async () => {
+test('T-240 darkroom and neighborly define 3 distinct <style>-* whole-page compositions parsed by readStyleCompositionIds', async () => {
   const mod = await import('../lib/code-site-model.ts') as Record<string, any>;
   assert.equal(typeof mod.readStyleCompositionIds, 'function', 'readStyleCompositionIds must be exported');
 
@@ -35,13 +35,6 @@ test('T-240 tracer bullet defines 3 style compositions on darkroom and neighborl
   assert.equal(neighborlyIds.length, 3);
   assert.ok(darkroomIds.every((id: string) => id.startsWith('darkroom-')));
   assert.ok(neighborlyIds.every((id: string) => id.startsWith('neighborly-')));
-
-  for (const untouched of ['precision', 'documentary', 'editorial', 'craftposter'] as const) {
-    const ids = await mod.readStyleCompositionIds(untouched);
-    assert.deepEqual(ids, [], `${untouched} must remain untouched in tracer bullet`);
-    const raw = await readFile(`skills/site-code-${untouched}/SKILL.md`, 'utf8');
-    assert.doesNotMatch(raw, /^## 整页构图/m, `${untouched} SKILL.md must not contain ## 整页构图 in tracer bullet`);
-  }
 });
 
 test('T-240 planSiteCode strictly validates compositionId across explicit and auto styles, saves CodePlan.composition, and diagnoseSiteStructures validates siteIds', async () => {
@@ -109,7 +102,7 @@ test('T-240 planSiteCode strictly validates compositionId across explicit and au
       /风格整页构图编号无效/,
     );
 
-    // In auto mode, picking an unmodified style (precision) with a darkroom compositionId must ALSO be rejected (never silently dropped):
+    // In auto mode, picking a style without compositions (precision) with a darkroom compositionId must be rejected:
     nextStyle = 'precision';
     nextCompositionId = 'darkroom-ledger-matrix';
     await assert.rejects(
@@ -123,15 +116,15 @@ test('T-240 planSiteCode strictly validates compositionId across explicit and au
     assert.equal(autoPrecision.plan.style, 'precision');
     assert.equal(autoPrecision.plan.composition, undefined);
 
-    // Unmodified ready style (editorial) continues to work cleanly without composition fields:
+    // Ready style (editorial) requires a matching editorial compositionId and saves CodePlan.composition:
     nextStyle = 'editorial';
-    includeComposition = false;
+    nextCompositionId = 'editorial-masthead-index';
     const editorialRes = await mod.planSiteCode(
       '公司名：忻州重载\n做重载减速机。',
       { style: 'editorial', layout: 5, density: 6 },
       '生成首页',
     );
-    assert.equal(editorialRes.plan.composition, undefined);
+    assert.equal(editorialRes.plan.composition?.id, 'editorial-masthead-index');
 
     // Verify diagnoseSiteStructures extracts compositionId and rejects unknown siteIds:
     const { diagnoseSiteStructures } = await import('../scripts/diagnose-site-structure.ts');

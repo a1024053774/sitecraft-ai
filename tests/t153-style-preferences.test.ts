@@ -21,8 +21,9 @@ const server = createServer(async (req, res) => {
   let raw = ''; for await (const chunk of req) raw += chunk;
   const body = JSON.parse(raw); wires.push(body);
   const needsComposition = Boolean(body.tools?.[0]?.function?.parameters?.properties?.compositionId);
+  const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
   const plan = { summary: '展示齿轮产品与加工边界。', style, styleReason: '依据现有产品参数。', skeletonId: 'custom', skeletonReason: '产品参数为主。',
-    ...(needsComposition ? { compositionId: style === 'neighborly' ? 'neighborly-menu-board' : 'style-native', compositionReason: '按现有产品参数与服务边界排布。' } : {}),
+    ...(needsComposition ? { compositionId: compositionMap[style] ?? 'style-native', compositionReason: '按现有产品参数与服务边界排布。' } : {}),
     pages: [{ id: 'home', title: '首页', outline: ['产品参数'] }] };
   res.setHeader('content-type', 'application/json');
   res.end(JSON.stringify({ choices: [{ finish_reason: 'tool_calls', message: { content: null, tool_calls: [{ type: 'function', id: 'fixture', function: { name: 'submit_page_plan', arguments: JSON.stringify(plan) } }] } }] }));

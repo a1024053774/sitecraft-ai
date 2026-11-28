@@ -42,7 +42,10 @@ const server = createServer(async (req, res) => {
       purpose = 'plan';
       const pages = [...user.matchAll(/(首页|产品|菜单|课程|作品)（([a-z]+)）/g)].slice(0, 2).map(match => ({ id: match[2], title: match[1], outline: ['按所提供的资料安排内容并保留缺口'] }));
       assert.equal(pages.length, 2, 'The fixture requires an explicit two-page request');
-      answer = { summary: `展示${company}的现有资料与服务边界。`, style: user.match(/style 必须填 ([a-z]+)/)?.[1], styleReason: '沿用用户已选择的风格。', skeletonId: 'custom', skeletonReason: '先介绍机构，再按资料整理业务内容。', pages };
+      const style = user.match(/style 必须填 ([a-z]+)/)?.[1] || 'precision';
+      const needsComposition = Boolean((body.tools?.[0]?.function as any)?.parameters?.properties?.compositionId);
+      const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
+      answer = { summary: `展示${company}的现有资料与服务边界。`, style, styleReason: '沿用用户已选择的风格。', skeletonId: 'custom', skeletonReason: '先介绍机构，再按资料整理业务内容。', ...(needsComposition ? { compositionId: compositionMap[style] ?? 'style-native', compositionReason: '按所提供的两页资料组织首屏与业务区块。' } : {}), pages };
     } else if (system.includes('本阶段是版本参考选择')) {
       purpose = 'select'; answer = { referenceRevisions: [] };
     } else if (system.includes('事实校对员')) {

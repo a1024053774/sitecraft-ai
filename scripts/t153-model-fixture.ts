@@ -24,7 +24,9 @@ const server = createServer(async (req, res) => {
   if (body.tools?.[0]?.function.name === 'submit_page_plan') {
     purpose = 'plan';
     const style = user.match(/style 必须填 ([a-z]+)/)?.[1] || 'editorial';
-    answer = { summary: '展示齿轮与传动轴，保留加工边界。', style, styleReason: '依据现有加工资料。', skeletonId: 'custom', skeletonReason: '两项产品与加工边界适合先介绍再列参数。', pages: [{ id: 'home', title: '首页', outline: ['产品入口与加工边界'] }, { id: 'products', title: '产品参数', outline: ['齿轮与传动轴参数'] }] };
+    const needsComposition = Boolean(body.tools?.[0]?.function?.parameters?.properties?.compositionId);
+    const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
+    answer = { summary: '展示齿轮与传动轴，保留加工边界。', style, styleReason: '依据现有加工资料。', skeletonId: 'custom', skeletonReason: '两项产品与加工边界适合先介绍再列参数。', ...(needsComposition ? { compositionId: compositionMap[style] ?? 'style-native', compositionReason: '按两项产品与加工边界组织首页与产品页。' } : {}), pages: [{ id: 'home', title: '首页', outline: ['产品入口与加工边界'] }, { id: 'products', title: '产品参数', outline: ['齿轮与传动轴参数'] }] };
   } else if (system.includes('事实校对员')) { purpose = 'facts'; answer = { issues: [] }; }
   else if (system.includes('版本参考选择')) { purpose = 'select'; answer = { referenceRevisions: [] }; }
   else if (user.includes('已确认页面大纲（不能作为新增事实来源')) { purpose = 'write'; answer = code; }

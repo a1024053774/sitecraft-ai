@@ -18,8 +18,11 @@ const server = createServer(async (req, res) => {
   const user = body.messages[1].content;
   const input = user.startsWith('{') ? JSON.parse(user.split('\n')[0]) : null;
   const tool = body.tools?.[0]?.function.name;
+  const needsComposition = Boolean(body.tools?.[0]?.function?.parameters?.properties?.compositionId);
+  const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
+  const chosenStyle = tool === 'submit_page_plan' ? user.match(/style 必须填 ([a-z]+)/)[1] : '';
   const answer = tool === 'submit_page_plan'
-    ? { summary: '展示已有业务。', style: user.match(/style 必须填 ([a-z]+)/)[1], styleReason: '用户选择。', skeletonId: 'custom', skeletonReason: '业务资料支持短页。', pages: [{ id: 'home', title: '首页', outline: ['按业务介绍'] }] }
+    ? { summary: '展示已有业务。', style: chosenStyle, styleReason: '用户选择。', skeletonId: 'custom', skeletonReason: '业务资料支持短页。', ...(needsComposition ? { compositionId: compositionMap[chosenStyle] ?? 'style-native', compositionReason: '按现有业务资料组织短页构图。' } : {}), pages: [{ id: 'home', title: '首页', outline: ['按业务介绍'] }] }
     : tool === 'submit_english_translation'
       ? { translations: input.slots.map((slot: any) => ({ id: slot.id, text: slot.text === '首页' ? 'Home' : slot.text === '周日不营业' ? 'Closed on Sundays' : slot.text })) }
       : input?.segments ? { results: input.segments.map((s: any) => ({ id: s.id, issues: [], noFacts: true, factCategories: [], citations: [] })) }

@@ -33,7 +33,7 @@ const server = createServer(async (req, res) => {
   const repairInput = system.includes('修正输出合同') ? JSON.parse(user.slice(0, user.lastIndexOf('\n请以 json'))) : null;
   const content = repairInput ? (writerCalls++, { replacements: [{ fragmentId: repairInput.fragments[0].id, after: repairInput.fragments[0].before }] })
     : system.includes('事实校对员') ? { issues: reject ? fixture.issues : [] }
-    : user.includes('先给页面大纲') ? { ...fixture.plan, skeletonId: 'compact-profile', skeletonReason: '先说明纸包装类型与交付边界。', pages: fixture.plan.pages.map((p: { id: string; title: string; outline: string }) => ({ ...p, outline: p.outline.match(/[\s\S]{1,120}/g)! })) } : (writerCalls++, fixture.candidate);
+    : user.includes('先给页面大纲') ? { ...fixture.plan, skeletonId: 'compact-profile', skeletonReason: '先说明纸包装类型与交付边界。', compositionId: 'documentary-contrast-ledger', compositionReason: '按纸盒与纸托产品规格及交付边界排布。', pages: fixture.plan.pages.map((p: { id: string; title: string; outline: string }) => ({ ...p, outline: p.outline.match(/[\s\S]{1,120}/g)! })) } : (writerCalls++, fixture.candidate);
   res.setHeader('content-type', 'application/json');
   const planCall = body.tools?.[0]?.function.name === 'submit_page_plan';
   res.end(JSON.stringify(factAuditPayload(body, { choices: [{ finish_reason: planCall ? 'tool_calls' : 'stop', message: planCall

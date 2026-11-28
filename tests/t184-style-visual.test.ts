@@ -25,10 +25,12 @@ test.before(() => {
   mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
     assert.ok(url.startsWith('https://t184.invalid/'), '替身拒绝其他地址');
     const body = JSON.parse(options.body as string); requests.push(body);
+    const needsComposition = Boolean(body.tools?.[0]?.function?.parameters?.properties?.compositionId);
+    const compositionMap: Record<string, string> = { documentary: 'documentary-contrast-ledger', editorial: 'editorial-masthead-index', neighborly: 'neighborly-menu-board', darkroom: 'darkroom-ledger-matrix' };
     const message = body.tools ? { content: null, tool_calls: [{ type: 'function', id: 'plan', function: {
       name: 'submit_page_plan', arguments: JSON.stringify({ summary: '按已有业务规划。', style: chosen, styleReason: '按已有资料排版。',
         skeletonId: 'custom', skeletonReason: '资料少，紧凑展示已有业务；不需要现场叙事。',
-        ...(chosen === 'neighborly' ? { compositionId: 'neighborly-menu-board', compositionReason: '按已有业务展示价目与告示。' } : {}),
+        ...(needsComposition ? { compositionId: compositionMap[chosen] ?? 'style-native', compositionReason: '按已有业务与说明紧凑排布。' } : {}),
         pages: [{ id: 'home', title: '首页', outline: ['已有业务与相关说明'] }] }),
     } }] } : { content: JSON.stringify(code) };
     return Response.json({ choices: [{ finish_reason: body.tools ? 'tool_calls' : 'stop', message }] });
