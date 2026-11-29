@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 import test, { mock } from 'node:test';
 import { codeStyles, type CodeStyleId } from '../lib/code-site-styles.ts';
 
-test('T-245 composition rollout keeps editorial/documentary/darkroom/neighborly compositions, reverts paired-losing precision/craftposter and floor-failing indexgrid, and preserves previews', async () => {
+test('T-245/T-247 composition rollout keeps editorial/documentary/darkroom/neighborly and redesigned craftposter composition, reverts blind-losing precision and floor-failing indexgrid, and preserves previews', async () => {
   const { readStyleCompositionIds } = await import('../lib/code-site-model.ts');
 
-  const stylesWithCompositions: CodeStyleId[] = ['documentary', 'editorial', 'neighborly', 'darkroom'];
-  const revertedStyles: CodeStyleId[] = ['precision', 'craftposter', 'indexgrid'];
+  const stylesWithCompositions: CodeStyleId[] = ['documentary', 'editorial', 'neighborly', 'darkroom', 'craftposter'];
+  const revertedStyles: CodeStyleId[] = ['precision', 'indexgrid'];
 
   const allIds: string[] = [];
   for (const style of stylesWithCompositions) {
@@ -62,7 +62,7 @@ test('T-245 composition rollout keeps editorial/documentary/darkroom/neighborly 
   assert.equal(previewDiff, '', 'Existing 6 ready style WebP thumbnails must not be modified');
 });
 
-test('T-245 planSiteCode enforces <style>-* compositionId on editorial & documentary while preserving style-native on reverted styles in auto mode', async () => {
+test('T-245/T-247 planSiteCode enforces <style>-* compositionId on composition styles', async () => {
   const prev = {
     url: process.env.DEEPSEEK_BASE_URL,
     key: process.env.DEEPSEEK_API_KEY,
@@ -103,7 +103,7 @@ test('T-245 planSiteCode enforces <style>-* compositionId on editorial & documen
   });
 
   try {
-    for (const style of ['editorial', 'documentary'] as const) {
+    for (const style of ['editorial', 'documentary', 'craftposter'] as const) {
       const ownIds = await readStyleCompositionIds(style);
       replyStyle = style;
       replyCompositionId = ownIds[0];
@@ -120,7 +120,7 @@ test('T-245 planSiteCode enforces <style>-* compositionId on editorial & documen
       );
     }
 
-    // Reverted precision works in auto mode with style-native and rejects foreign compositionIds:
+    // Reverted precision remains a composition-less ready style in auto mode: style-native is accepted and foreign compositionIds are rejected.
     replyStyle = 'precision';
     replyCompositionId = 'editorial-folio-spread';
     await assert.rejects(
@@ -130,6 +130,14 @@ test('T-245 planSiteCode enforces <style>-* compositionId on editorial & documen
     replyCompositionId = 'style-native';
     const autoPrecision = await planSiteCode('公司名：测试精密\n提供零件加工。', { style: 'auto', layout: 5, density: 6 }, '生成首页');
     assert.equal(autoPrecision.plan.composition, undefined);
+
+    // Explicit precision has no composition field in its schema; foreign IDs are outside the contract and must never persist.
+    replyStyle = 'precision';
+    replyCompositionId = 'editorial-folio-spread';
+    const explicitPrecision = await planSiteCode('公司名：测试精密\n提供零件加工。', { style: 'precision', layout: 5, density: 6 }, '生成首页');
+    assert.equal(explicitPrecision.plan.style, 'precision');
+    assert.equal(explicitPrecision.plan.composition, undefined);
+
   } finally {
     mock.restoreAll();
     if (prev.url === undefined) delete process.env.DEEPSEEK_BASE_URL; else process.env.DEEPSEEK_BASE_URL = prev.url;

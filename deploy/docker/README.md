@@ -47,7 +47,7 @@ Docker Desktop 须保持运行。Compose 的 `restart: unless-stopped` 会在 Do
 
 ## 更新与备份
 
-前置条件：下次更新 Windows 本机服务之前，必须先用真实 DeepSeek 接口跑一次 `submit_fact_review` 最小探针（1–2 个核对段，核实 DeepSeek `/beta` 严格函数接受顶层 `$defs`/`$ref` schema）并确认通过，再执行下述构建与容器替换。
+前置条件：下次更新 Windows 本机服务之前，必须先确认真实 DeepSeek 接口的 `submit_fact_review` 最小探针通过，再执行下述构建与容器替换。T-247 已于 2026-11-29 用 1 个核对段、生产同形状（`thinking.enabled`、`tool_choice:auto`、严格函数、顶层 `$defs`/`$ref` schema）完成探针：HTTP 200，`finish_reason=tool_calls`，唯一调用 `submit_fact_review`，usage 为 prompt 573 / completion 370 / total 943；证据在 `artifacts/t247/deepseek-schema-probe-result.json`。
 
 更新源码时保留 Windows 的 `.env`，再执行 `docker compose up -d --build`。构建成功才替换运行容器；不要先删除卷。
 

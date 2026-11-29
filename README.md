@@ -39,7 +39,7 @@
 
 ## 本地运行
 
-日常开发目录在本机 `D:\_DevelopmentCode\sitecraft-ai`（`SITE_STORE=fs`）；独立运行的正式 Docker 服务在本机 `D:\sitecraft-ai`，地址为 [http://localhost:3100](http://localhost:3100)（开发时不动服务目录的代码、`.env`、数据卷和容器）。使用 Docker Desktop 的 Linux 容器，构建也在 Windows 完成。启动、停止、更新和双卷备份见 [Windows Docker 运行说明](deploy/docker/README.md)；从其他设备或出门时可经 `ssh win-lan` 与 tailnet 内的 Tailscale 私有入口访问，运行条件同见该说明（T-211）。模型接口在浏览器设置中填写；健康检查不要求服务端模型 key。
+日常开发目录在本机 `D:\_DevelopmentCode\sitecraft-ai`（`SITE_STORE=fs`）；独立运行的正式 Docker 服务在本机 `D:\sitecraft-ai`，地址为 [http://localhost:3100](http://localhost:3100)（开发时不动服务目录的代码、`.env`、数据卷和容器）。使用 Docker Desktop 的 Linux 容器，构建也在 Windows 完成。启动、停止、更新和双卷备份见 [Windows Docker 运行说明](deploy/docker/README.md)；T-247 已用真实 DeepSeek 接口完成 `submit_fact_review` 顶层 `$defs`/`$ref` 最小探针，满足下次更新前置条件；但本次未部署到正式服务；从其他设备或出门时可经 `ssh win-lan` 与 tailnet 内的 Tailscale 私有入口访问，运行条件同见该说明（T-211）。模型接口在浏览器设置中填写；健康检查不要求服务端模型 key。
 
 Compose 只启动 web 与 PostgreSQL：数据库保存对话、对齐状态和批注，文件卷保存站点代码、完整版本、资料、模型任务和上传。数据库不开放宿主端口，web 默认只绑定回环。它复用现有存储实现，与下述浏览器存储模式分别运行。
 
