@@ -78,3 +78,8 @@ T-245 同类 `industrial/editorial` 实耗 106,915 total tokens，按当前 Open
 - 成本账本 `artifacts/t250/cost-ledger.json`：环境失败第一轮 `$0.155098`（exact provider usage，保守按全部 input cache-write 计价）；成功第二轮 `$0.369325`；DeepSeek 盲评 `$0.009850`；DeepSeek 独立复审 `$0.004008`；本轮合计 `$0.538281`，真实生成+盲评为 `$0.534273`，低于 `$1.50` 上限。原始 150k 账本与 continuation ledger 均保留，未覆盖。
 - 独立复审：DeepSeek `deepseek-flash`、非实现者同家族，`artifacts/t250/independent-deepseek-review.json` verdict `PASS`、无 blocker。复审确认根因层、expected-red/green、环境失败补跑理由、盲评解盲、成本算术与范围；遗留 concern 仅为 confidence=low 的单对证据强度有限、环境失败成本不可避免，以及 continuation ledger 上限调整需负责人知悉（本票已如实披露）。
 - 保留结果：核心规则、T-227 合同断言与预算网关 `t250` 白名单保留；不改硬约束/检查器/LOCAL-EDIT。提交后推送 `family-kit-assembly` 与 `main`，远端 SHA 在最终汇报中核对。
+
+### T-251 第二资料包确认（2026-11-29）
+
+`restaurant/neighborly` 确认对中，DeepSeek 盲评 A=旧版、B=新版，新版胜，confidence=medium，mobileDecision=true，desktopRegression=none。结合本票原 `industrial/editorial` low-confidence 胜，两对确认均为新版胜；规则继续保留。确认证据在 `artifacts/t251/unblinded-report.json`。
+
