@@ -17,6 +17,7 @@ import type { AnnotationTarget } from './annotations.ts';
 import { systemBackdrops } from './code-site-backdrops.ts';
 import { codeStyles, readyCodeStyleIds, codeStyleSchema, codePreferencesSchema, codeSliderRules, type CodeStyleId } from './code-site-styles.ts';
 import { requireModelTaskAdmission } from './code-site-eval-styles.ts';
+import { isModelTimeoutError, modelRequestTimeoutSignal, modelTimeoutMessage } from './model-timeout.ts';
 
 function styleSubvariantSeed(materials?: string) {
   if (!materials) return undefined;
@@ -126,10 +127,16 @@ async function modelJson(purpose: CodeModelCall['purpose'], system: string, user
           ? `\n最终必须调用 ${functionOutput.name} 一次，通过函数参数提交${purpose === 'translate' ? '本批完整译文' : purpose === 'local-edit' ? '局部修改结果或不能修改的原因' : purpose === 'facts' || purpose === 'local-facts' ? '事实核对结果' : '完整页面大纲'}。不输出自然语言正文或直接输出 JSON 文本。`
           : '\n请以 json 格式输出完整对象，正确转义 HTML/CSS 字符串。'), maxTokens, temperature: purpose === 'translate' ? 0.2 : 0.5, thinking,
       ...(functionOutput ? { tool: { name: functionOutput.name, description: functionOutput.description, parameters: functionOutput.parameters, forced: purpose === 'translate' } } : {}) });
-    const response = await fetch(wire.url, {
-      method: 'POST', headers: wire.headers, body: JSON.stringify(wire.body),
-      signal: AbortSignal.timeout(300000), cache: 'no-store', redirect: 'error',
-    });
+    let response: Response;
+    try {
+      response = await fetch(wire.url, {
+        method: 'POST', headers: wire.headers, body: JSON.stringify(wire.body),
+        signal: modelRequestTimeoutSignal(purpose), cache: 'no-store', redirect: 'error',
+      });
+    } catch (error) {
+      if (isModelTimeoutError(error)) throw new Error(modelTimeoutMessage(upstream, purpose));
+      throw error;
+    }
     call.httpStatus = response.status;
     if (!response.ok) {
       call.httpError = await readProviderHttpError(response, apiKey);

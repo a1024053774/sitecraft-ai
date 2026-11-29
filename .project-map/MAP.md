@@ -79,6 +79,7 @@
 - [T-248 盲评落败与扣分频次诊断](tickets/T-248-blind-feedback-recurring-issues.md)：跨风格最高残留是宽屏栏宽/留白不受内容支配；首屏业务主线仍重要但 precision 暂停重试。先执行 T-249，T-250 移动端可读密度留 frontier
 - [T-249 宽屏栏宽按内容承重试验](tickets/T-249-wide-layout-content-bearing-columns.md)：教育/craftposter 单对新版输给修改前规则且差异来自构图，已按预登记规则回退
 - [T-250 移动端可读密度与图注节奏](tickets/T-250-mobile-readable-density-and-captions.md)：industrial/editorial 单对 DeepSeek 盲评新版低置信获胜、768/1440 未见回退，核心正向窄屏媒体/图注排班规则按预登记规则保留
+- [T-252 统一模型请求超时策略](tickets/T-252-model-plan-timeout-policy.md)：任务记录证明成功 plan 最大 45.780 秒且无成功 plan 超 100 秒，300 秒整超时是早于 T-250 的间歇无响应；应用与预算网关统一读取 `lib/model-timeout.ts`，plan 120 秒、其他用途 300 秒、网关加 5 秒清理宽限，超时明确报错且不自动重试
 - [T-247 precision/craftposter 构图重设计与盲评](tickets/T-247-redesign-precision-craftposter-compositions.md)：只针对落败构图问题重设计；DeepSeek 非 GPT 家族成对盲评后 `craftposter` 保留新整页构图，`precision` 因新资料包一对旧版构图胜再次回退；DeepSeek `$defs`/`$ref` 探针通过但未部署
 - [T-246 大纲重复页面 ID 的恢复](tickets/T-246-plan-duplicate-page-id-recovery.md)：schema 拒收语义不变，不自动改名、去重或后台重试；保留资料、来源、对齐和风格，由用户显式点击绑定失败 run 的「重新生成大纲」，对齐复核、作废旧 run 与创建新 plan run 在站点存储锁同一临界区完成
 

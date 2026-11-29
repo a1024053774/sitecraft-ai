@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { providerConfig } from '../lib/ai-provider.ts';
 import { readProviderHttpError } from '../lib/provider-http-error.ts';
 import { singleTokenHanCharacters } from './t165-single-token-han.ts';
+import { budgetGatewayTimeoutSignal, isModelTimeoutError, modelRequestTimeoutMs } from '../lib/model-timeout.ts';
 
 const singleTokenHan = new Set(singleTokenHanCharacters);
 // Count the complete request, including escapes and tool schemas. ASCII needs
@@ -57,7 +58,7 @@ async function serve() {
   const approvedTokenLimit = Number(process.env.SITECRAFT_TOKEN_LIMIT);
   assert.ok(Number.isSafeInteger(approvedTokenLimit) && approvedTokenLimit > 0, 'SITECRAFT_TOKEN_LIMIT must be the explicit approved token authorization');
   const folder = process.env.T153_BUDGET_DIR;
-  assert.ok(folder && ['t153', 't158', 't159', 't160', 't162', 't164', 't169', 't174', 't226', 't228', 't233', 't234', 't235', 't237', 't238', 't240', 't245', 't250'].some(ticket => path.resolve(folder).startsWith(path.join(process.cwd(), 'artifacts', ticket) + path.sep)));
+  assert.ok(folder && ['t153', 't158', 't159', 't160', 't162', 't164', 't169', 't174', 't226', 't228', 't233', 't234', 't235', 't237', 't238', 't240', 't245', 't250', 't251'].some(ticket => path.resolve(folder).startsWith(path.join(process.cwd(), 'artifacts', ticket) + path.sep)));
   const provider = providerConfig();
   assert.ok(provider.apiKey && provider.model && provider.baseURL);
   const baseUrl = new URL(provider.baseURL);
@@ -119,7 +120,7 @@ async function serve() {
       const upstreamUrl = isResponses
         ? `${provider.baseURL.replace(/\/$/, '')}${baseUrl.pathname === '/' ? '/v1' : ''}/responses`
         : `${provider.baseURL}${req.url}`;
-      const response = await fetch(upstreamUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
+      const response = await fetch(upstreamUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` }, body: JSON.stringify(body), signal: budgetGatewayTimeoutSignal(meta.purpose) });
       call.httpStatus = response.status;
       if (!response.ok) {
         const diagnostic = await readProviderHttpError(response, apiKey);
@@ -155,10 +156,14 @@ async function serve() {
       await save(); res.writeHead(response.status); res.end(JSON.stringify(payload));
     } catch (error) {
       ledger.stopped = true;
-      const message = error instanceof Error ? error.message : 'Budget gateway stopped';
+      const timeout = isModelTimeoutError(error);
+      const seconds = call ? Math.round(modelRequestTimeoutMs(call.purpose) / 1000) : null;
+      const message = timeout
+        ? `模型请求超过应用侧 ${seconds} 秒预算未返回，预算网关已停止；不会自动重试。`
+        : error instanceof Error ? error.message : 'Budget gateway stopped';
       if (call) { call.state = 'failed'; call.error = message; }
       else ledger.stopReason = message;
-      await save(); res.writeHead(502); res.end(JSON.stringify({ error: { message } }));
+      await save(); res.writeHead(timeout ? 504 : 502); res.end(JSON.stringify({ error: { message } }));
     } finally { running = false; }
   });
   server.listen(budget.port, budget.hostname, () => console.log(`T-153 approved cumulative budget ${approvedTokenLimit}; ${file}`));
