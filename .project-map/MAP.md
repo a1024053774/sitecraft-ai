@@ -83,6 +83,7 @@
 - [T-252 统一模型请求超时策略](tickets/T-252-model-plan-timeout-policy.md)：任务记录证明成功 plan 最大 45.780 秒且无成功 plan 超 100 秒，300 秒整超时是早于 T-250 的间歇无响应；应用与预算网关统一读取 `lib/model-timeout.ts`，plan 120 秒、其他用途 300 秒、网关加 5 秒清理宽限，超时明确报错且不自动重试
 - [T-253 组内信息密度与主次层级试验](tickets/T-253-local-information-density-and-hierarchy.md)：`vetclinic/neighborly` 新版胜、`acoustic/editorial` 旧版胜，合计一胜一负；宽泛组内层级提示已按预登记规则回退，无实现残留
 - [T-254 盲评调用的固定输出预算与失败隔离](tickets/T-254-isolated-deepseek-blind-review-runner.md)：DeepSeek 盲评固定 low reasoning/12288 输出；失败输出不进重试或汇总，隔离重试有测试反证
+- [T-255 规格价目对照资料的组内承载形式试验](tickets/T-255-table-spec-reading-unit.md)：`metrology/precision` 旧版胜、`luthiery/craftposter` 新版胜，合计一胜一负；局部表格/字段组规则已按预登记规则回退，无实现残留
 - [T-247 precision/craftposter 构图重设计与盲评](tickets/T-247-redesign-precision-craftposter-compositions.md)：只针对落败构图问题重设计；DeepSeek 非 GPT 家族成对盲评后 `craftposter` 保留新整页构图，`precision` 因新资料包一对旧版构图胜再次回退；DeepSeek `$defs`/`$ref` 探针通过但未部署
 - [T-246 大纲重复页面 ID 的恢复](tickets/T-246-plan-duplicate-page-id-recovery.md)：schema 拒收语义不变，不自动改名、去重或后台重试；保留资料、来源、对齐和风格，由用户显式点击绑定失败 run 的「重新生成大纲」，对齐复核、作废旧 run 与创建新 plan run 在站点存储锁同一临界区完成
 
