@@ -269,6 +269,11 @@ export async function planSiteCode(materials: string, preferences: CodePreferenc
     const invalidStyle = parsed.error.issues.some(issue => issue.path[0] === 'style');
     if (!invalidStyle && parsed.error.issues.some(issue => issue.path[0] === 'skeletonId')) throw new Error('页面骨架编号无效，请重新规划。');
     if (!invalidStyle && parsed.error.issues.some(issue => issue.path[0] === 'compositionId')) throw new Error('风格整页构图编号无效，请重新规划。');
+    const rawPages = typeof result.data === 'object' && result.data && Array.isArray((result.data as { pages?: unknown }).pages)
+      ? (result.data as { pages: unknown[] }).pages : [];
+    const pageIds = rawPages.map(page => typeof page === 'object' && page && typeof (page as { id?: unknown }).id === 'string' ? (page as { id: string }).id : '');
+    const repeated = [...new Set(pageIds.filter((id, index) => id && pageIds.indexOf(id) !== index))];
+    if (repeated.length) throw new Error(`大纲里有${repeated.length > 1 ? '多个' : '两个'}页面用了同一个标识（${repeated.join('、')}），这一轮没有生成任何页面。`);
     throw new Error('页面大纲格式不正确，方案未保存。');
   }
   const { skeletonId, skeletonReason, compositionId, compositionReason, ...plan } = parsed.data as z.infer<typeof schema> & {

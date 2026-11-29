@@ -87,10 +87,10 @@ export async function createCodeSite(siteId: string, name: string, conversationI
 }
 // Only workflow metadata is editable here. Site code is written by commitSiteCode alone.
 type Metadata = Pick<CodeSiteRecord, 'materials' | 'factSources' | 'subject' | 'preferences' | 'plan' | 'run' | 'name'>;
-export async function updateCodeSite(id: string, update: (site: Readonly<CodeSiteRecord>) => Partial<Metadata>) {
+export async function updateCodeSite(id: string, update: (site: Readonly<CodeSiteRecord>) => Partial<Metadata> | Promise<Partial<Metadata>>) {
   return locked(id, async () => {
     const site = await getCodeSite(id); if (!site) throw new Error('找不到这个站点');
-    const patch = update(structuredClone(site));
+    const patch = await update(structuredClone(site));
     if (!Object.keys(patch).length) return site;
     for (const key of ['materials', 'factSources', 'subject', 'preferences', 'plan', 'run', 'name'] as const) if (key in patch) Object.assign(site, { [key]: patch[key] });
     if (patch.run) {

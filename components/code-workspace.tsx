@@ -473,9 +473,9 @@ export function CodeWorkspace({ siteId, initial }: { siteId: string; initial: Co
             {row.parts && <ul>{row.parts.map(part => <li key={part}>{part}</li>)}</ul>}
           </li>)}</ol>;
         })()}
-        {!version && flow.state === 'plan-failed' && !busy && !conversationUnavailable && <section className="alignment-panel" aria-label="重新规划" data-testid="code-plan-retry">
-          <p>重新规划会先回到风格选择，上次的选择已填好，确认后再拟大纲。</p>
-          <button className="primary-button" onClick={() => void perform({ action: 'start', baseRevision: 0 })}>重新选风格并规划</button>
+        {!version && flow.state === 'plan-failed' && !busy && !conversationUnavailable && <section className="alignment-panel" aria-label="重新生成页面大纲" data-testid="code-plan-retry">
+          <p>资料、来源、对齐结果和所选风格都已保存。点击后只重新生成页面大纲，不会自动重试，也不需要重新输入资料。</p>
+          <button className="primary-button" data-testid="code-replan" onClick={() => void perform({ action: 'replan', replanRunId: site.run?.id, baseRevision: 0 })}>重新生成大纲</button>
           <Link className="code-alignment-cancel" href="/settings">查看模型接口设置</Link>
         </section>}
         {sending && !running && !version && <p className="code-step-wait" role="status"><LoaderCircle size={14} className="spin" />正在处理，请稍等。</p>}

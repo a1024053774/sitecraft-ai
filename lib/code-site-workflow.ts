@@ -20,8 +20,8 @@ import { siteSubject, CodeIdentityError } from './code-site-identity.ts';
 
 
 const requestSchema = z.object({
-  action: z.enum(['start', 'select', 'confirm', 'state', 'cancel', 'translate', 'resume']).optional(), message: z.string().min(1).max(4000).refine(value => value.trim().length > 0, '消息不能为空').optional(),
-  resumeRunId: z.string().uuid().optional(),
+  action: z.enum(['start', 'select', 'confirm', 'state', 'cancel', 'translate', 'resume', 'replan']).optional(), message: z.string().min(1).max(4000).refine(value => value.trim().length > 0, '消息不能为空').optional(),
+  resumeRunId: z.string().uuid().optional(), replanRunId: z.string().uuid().optional(),
   baseRevision: z.number().int().nonnegative().optional(), questionId: z.string().max(100).optional(),
   questionRevision: z.number().int().nonnegative().optional(), optionId: z.string().max(80).optional(),
   selectedTarget: annotationTargetSchema.optional(), pageId: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/).optional(), saveAnnotation: z.boolean().optional(),
@@ -76,6 +76,24 @@ async function claimRun(siteId: string, kind: CodeRun['kind'], request: string, 
     tickets.set(site.run!.id, ticket);
     return site;
   } catch (error) { ticket.release(); throw error; }
+}
+async function claimReplanRun(siteId: string, failedRunId: string) {
+  const now = new Date().toISOString(), runId = crypto.randomUUID();
+  return updateCodeSite(siteId, async site => {
+    if (currentCodeVersion(site) || site.run?.id !== failedRunId || site.run.status !== 'error' || site.run.kind !== 'plan') throw new CodeRunConflictError('可重新生成的大纲任务已更新，请刷新后再试。');
+    requireModelTaskAdmission(site.preferences.style);
+    const identity = siteSubject({ ...site, factSources: codeFactSourceMaterials(site), subject: currentCodeVersion(site)?.subjectSnapshot ?? site.subject });
+    if (!identity.subject) throw new CodeIdentityError(identity.issue!);
+    // The alignment check and invalidation share this site-store critical
+    // section with the run replacement. Marking inflight makes any later
+    // alignment mutation reject instead of authorizing a stale replan.
+    await updateConversationAlignment(siteId, site.conversationId, record => {
+      if (record.alignment.currentQuestion || record.alignment.inflightRunId || record.alignment.confirmClaimed) throw new CodeRunConflictError('可重新生成的大纲任务已更新，请先完成当前对齐。');
+      return { ...record, alignment: { ...record.alignment, inflightRunId: runId, lastResult: null } };
+    });
+    return { run: { id: runId, kind: 'plan', status: 'running', step: '读资料，规划页面大纲', request: site.materials,
+      baseRevision: 0, startedAt: now, updatedAt: now, repairRound: 0, issues: [], attempts: [] } };
+  });
 }
 async function claimRunRecord(siteId: string, kind: CodeRun['kind'], request: string, baseRevision: number, edit: Parameters<typeof claimRun>[4] = {}) {
   return updateCodeSite(siteId, site => {
@@ -443,7 +461,7 @@ export async function handleCodeChat(siteId: string, raw: unknown) {
     if (site.run?.status === 'running') return Response.json({ userMessage: '当前任务还在进行，请等待完成。' }, { status: 409 });
     if (input.baseRevision !== undefined && input.baseRevision !== (currentCodeVersion(site)?.revision ?? 0)) return Response.json({ userMessage: '版本已经更新，请刷新后再试。' }, { status: 409 });
     // These requests start a model task. Refuse them before alignment, sources or a run change (T-202).
-    const startsModelTask = input.action === 'translate' || input.action === 'select' || input.action === 'confirm' || input.action === 'resume' || (!input.action && !!input.message && !!currentCodeVersion(site));
+    const startsModelTask = input.action === 'translate' || input.action === 'select' || input.action === 'confirm' || input.action === 'resume' || input.action === 'replan' || (!input.action && !!input.message && !!currentCodeVersion(site));
     if (startsModelTask) {
       const identity = siteSubject({ ...site, factSources: codeFactSourceMaterials(site), subject: currentCodeVersion(site)?.subjectSnapshot ?? site.subject });
       if (!identity.subject) {
@@ -487,6 +505,18 @@ export async function handleCodeChat(siteId: string, raw: unknown) {
       if (selected.result.ok && selected.result.shouldContinue) {
         site = await claimRun(siteId, 'plan', currentCodeVersion(site) ? '调整风格与疏密，保留有效资料与已有功能入口。' : site.materials, currentCodeVersion(site)?.revision ?? 0); schedule(site);
       }
+    } else if (input.action === 'replan') {
+      // T-246: a rejected first-generation plan keeps materials, sources,
+      // alignment history and preferences. Only this explicit click starts
+      // another planning call; refresh/state never does.
+      if (!input.replanRunId || currentCodeVersion(site) || site.run?.id !== input.replanRunId || site.run.status !== 'error' || site.run.kind !== 'plan' || conversation.alignment.currentQuestion) return Response.json({ userMessage: '当前没有可重新生成的大纲任务。' }, { status: 409 });
+      if (input.baseRevision !== 0) return Response.json({ userMessage: '版本已经更新，请刷新后再试。' }, { status: 409 });
+      const reserved = reservations.get(siteId); reservations.delete(siteId);
+      const ticket = reserved ?? reserveWork(currentWorkspaceToken(), siteId);
+      try {
+        site = await claimReplanRun(siteId, input.replanRunId);
+        tickets.set(site.run!.id, ticket); schedule(site);
+      } catch (error) { ticket.release(); throw error; }
     } else if (input.action === 'confirm') {
       // A saved plan does not carry the evaluation process's admission.
       requireModelTaskAdmission(site.plan?.style);

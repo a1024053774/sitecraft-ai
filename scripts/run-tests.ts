@@ -220,7 +220,7 @@ try {
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'test', SITE_STORE: 'fs', SITECRAFT_DATA_ROOT: dataRoot,
     SITECRAFT_CHECK_DIAGNOSTICS_DIR: path.join(output, 'checks'),
     SITECRAFT_TEST_IDENTITY_FILE: path.join(dataRoot, '.test-identity.json'),
-    SITECRAFT_TEST_DIST_DIR: distDir,
+    SITECRAFT_TEST_DIST_DIR: distDir, SITECRAFT_ALLOW_LOCAL_PROVIDER: '1',
     DEEPSEEK_API_KEY: '', AI_API_KEY: '' };
   delete env.SITECRAFT_BASE;
   console.log(`证据目录：${output}`);
