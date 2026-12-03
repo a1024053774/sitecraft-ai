@@ -150,7 +150,7 @@ Chrome 仅在 DevToolsActivePort 两行完整、端口有效且 browser 路径�
 分工与独立审查：
 
 - **负责人**：只定方向和需求，不做盲评和审核。
-- **执行与审查分开**：代码审查（`design-integrity-review`）、验收审查（`behavioral-acceptance-review`）和页面盲评各自在干净的只读上下文里，由不同于执行者的模型来做，优先 GPT，没有就用别家模型；用当前工具链能用的方式（能选模型的子 agent、新对话，或 `codex exec`），只传仓库、候选和契约，不传执行过程的说明；没有别的模型可用时用同一模型在干净上下文里审，报告开头写 `same-model review`。
+- **执行与审查分开**：代码审查（`design-integrity-review`）、验收审查（`behavioral-acceptance-review`）和页面盲评各自在干净的只读上下文里做，能用别的模型就用不同于执行者的模型；用当前工具链能用的方式（能选模型的子 agent、新对话或命令行工具），不指定工具和型号，不要求 Codex 或 GPT；只传仓库、候选和契约，不传执行过程的说明；没有别的模型可用时用同一模型在干净上下文里审，报告开头写 `same-model review`。
 - **凭据隔离**：审查不要用 `.env.local` 里给应用用的 key 去调模型。审核者不能审自己参与过的工作。
 - 执行的 agent 每张票在本地提交、不直接推送；验收与独立审查通过后，经负责人确认再推送到 `origin`。
 
